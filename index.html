@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barista Assistant Pro</title>
+    <meta name="theme-color" content="#6f4e37">
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIkJhcmlzdGEgQUkiLAogICJzaG9ydF9uYW1lIjogIkJhcmlzdGEiLAogICJzdGFydF91cmwiOiAiLiIsCiAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiI2Y0ZjFlYSIsCiAgInRoZW1lX2NvbG9yIjogIiM2ZjRlMzciCn0=">
+
+    <style>
+        :root { --coffee: #6f4e37; --cream: #f4f1ea; --white: #ffffff; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--cream); text-align: center; padding: 15px; margin: 0; }
+        .container { max-width: 450px; margin: auto; }
+        .search-box { width: 90%; padding: 12px; border-radius: 25px; border: 2px solid var(--coffee); font-size: 16px; margin-bottom: 10px; outline: none; }
+        .mic-btn { width: 70px; height: 70px; border-radius: 50%; border: none; background: var(--coffee); color: white; font-size: 24px; cursor: pointer; margin: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .active { background: #e74c3c; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        #result-box { background: var(--white); padding: 20px; border-radius: 15px; text-align: left; min-height: 120px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-top: 15px; }
+        .chip-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 15px; }
+        .chip { padding: 8px 15px; background: #dcbfa6; border-radius: 20px; font-size: 12px; cursor: pointer; border: none; color: #4b3621; font-weight: bold; }
+        #installBtn { display: none; margin-bottom: 10px; padding: 10px 20px; background: #27ae60; color: white; border: none; border-radius: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 style="color: var(--coffee);">☕ Barista Assistant Pro</h2>
+    
+    <button id="installBtn">📥 Install This App</button>
+
+    <input type="text" id="searchInput" class="search-box" placeholder="Type or use Voice...">
+    
+    <div>
+        <button id="micBtn" class="mic-btn">🎙️</button>
+        <p id="status" style="font-size: 14px; color: #777;">Voice & Text Search</p>
+    </div>
+
+    <div class="chip-container" id="chips"></div>
+
+    <div id="result-box">
+        <strong id="drink-name" style="color:var(--coffee); font-size: 1.2rem;">Order: ...</strong>
+        <p id="recipe-details" style="line-height: 1.6; font-size: 1rem; color: #444;">Select a drink to see recipe.</p>
+    </div>
+</div>
+
+<script>
+    const recipes = {
+        "matcha cloud": "Matcha Cloud: 150ml Coconut Water, 5ml Coconut Syrup. Foam: Matcha 5g, Whipping Cream 60ml, Milk 30ml.",
+        "mocha": "Hazelnut Mocha: 150ml Milk, 15ml Hazelnut Syrup, 2 shots Coffee, 1 tsp Cocoa Powder.",
+        "tiramisu": "Tiramisu Latte: Milk 150ml, Cookies Syrup 10ml, Coffee 2 shots. Foam: Whipping Cream 60g, Milk 30ml.",
+        "caramel latte": "Ice Caramel Latte: Coffee 2 shots, Milk 100ml, Caramel Syrup 20ml.",
+        "yellow monkey": "Yellow Monkey: Mango, Banana, Banana Puree 15ml, Oat Milk 100ml, Frappe 1tbsp.",
+        "green vibes": "Green Vibes: Kale 1g, Mint, Pineapple Juice 150ml, Kiwi, Mojito Syrup.",
+        "antioxidant": "Antioxidant: Celery 100ml, Lime 10ml, Green Apple 1, Ginger 10ml.",
+        "iron fuel": "Iron Fuel: Banana 1/2, Espresso 1 shot, Milk 200ml, Protein 2 scoops."
+    };
+
+    const micBtn = document.getElementById('micBtn');
+    const searchInput = document.getElementById('searchInput');
+    const drinkDisplay = document.getElementById('drink-name');
+    const recipeDisplay = document.getElementById('recipe-details');
+    const chipsContainer = document.getElementById('chips');
+    const installBtn = document.getElementById('installBtn');
+
+    // ခလုတ်လေးများ ဖန်တီးခြင်း
+    Object.keys(recipes).forEach(name => {
+        let btn = document.createElement('button');
+        btn.className = 'chip';
+        btn.innerText = name.toUpperCase();
+        btn.onclick = () => searchRecipe(name);
+        chipsContainer.appendChild(btn);
+    });
+
+    function searchRecipe(query) {
+        query = query.toLowerCase();
+        searchInput.value = query;
+        drinkDisplay.innerText = "Order: " + query;
+        let found = false;
+        for (let key in recipes) {
+            if (query.includes(key)) {
+                recipeDisplay.innerText = recipes[key];
+                speak(recipes[key]);
+                found = true;
+                break;
+            }
+        }
+        if (!found) recipeDisplay.innerText = "Recipe not found.";
+    }
+
+    // ၁။ စာရိုက်ရှာခြင်း
+    searchInput.addEventListener('input', (e) => searchRecipe(e.target.value));
+
+    // ၂။ အသံဖမ်းစနစ်
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        micBtn.onclick = () => { recognition.start(); micBtn.classList.add('active'); };
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript.toLowerCase();
+            micBtn.classList.remove('active');
+            searchRecipe(transcript);
+        };
+        recognition.onerror = () => micBtn.classList.remove('active');
+    }
+
+    function speak(text) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.0;
+        window.speechSynthesis.speak(utter);
+    }
+
+    // ၃။ Install App Feature
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.style.display = 'inline-block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') installBtn.style.display = 'none';
+            deferredPrompt = null;
+        }
+    });
+</script>
+</body>
+</html>
